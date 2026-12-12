@@ -148,10 +148,13 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .donne .hd{font-size:12px;color:var(--mute);font-weight:600}
 .toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
 .scroll{overflow-x:auto}
+.maj{background:#141414;color:#fff;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));font-weight:600}
+.maj button{background:#fff;color:#141414;border-color:#fff;min-height:40px}
 @media(prefers-reduced-motion:no-preference){.table{transition:border-color .15s}}
 </style>
 </head>
 <body>
+<div class="maj" id="maj" hidden><span>Une nouvelle version de l'appli est disponible</span><button type="button" id="maj-b">Mettre à jour</button></div>
 <header class="band">
   <div class="suits" aria-hidden="true">&#9824;&#xFE0E;&#9829;&#xFE0E;</div>
   <div class="wrap">
@@ -761,6 +764,28 @@ $('dlg').addEventListener('close',()=>{openM=null;seatFirst=null});
 
 renderHome();boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* mise à jour automatique : compare la version de la page à celle publiée en ligne */
+const APP_VERSION='4';
+async function majCheck(auto){
+  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
+  try{
+    const v=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).version;
+    if(!v||String(v)===APP_VERSION)return;
+    const busy=$('dlg').open||$('ask').open||document.activeElement?.matches?.('input,select');
+    let tried=null;try{tried=sessionStorage.getItem('maj-'+v)}catch(e){}
+    if(auto&&!busy&&!tried){try{sessionStorage.setItem('maj-'+v,'1')}catch(e){}majGo();return}
+    $('maj').hidden=false;
+  }catch(e){}
+}
+async function majGo(){
+  $('maj-b').textContent='Mise à jour…';
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}
+  location.reload();
+}
+$('maj-b').onclick=majGo;
+majCheck(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')majCheck(false)});
+setInterval(()=>majCheck(false),10*60*1000);
 }
 </script>
 </body>
