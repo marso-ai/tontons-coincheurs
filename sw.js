@@ -1,6 +1,6 @@
 // Les Tontons Coincheurs : permet d'ouvrir l'appli même avec un réseau faible.
 // Changez le numéro de version à chaque mise à jour des fichiers.
-const CACHE = 'tontons-v2';
+const CACHE = 'tontons-v3';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
