@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#d0112b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tontons Coincheurs">
+<meta name="apple-mobile-web-app-title" content="Les Tontons Coincheurs">
 <title>Les Tontons Coincheurs</title>
 <meta name="description" content="Les Tontons Coincheurs, appli de coinche (belote coinchée) pour le téléphone. On lance une partie rapide entre deux équipes ou un tournoi : les équipes s'inscrivent par code, lien ou QR code, l'organisateur tire au sort les poules puis la phase finale (huitièmes, quarts, demies, finale). Chaque table choisit le premier donneur et note les points de chaque donne ; l'appli calcule victoires et goal average. Page blanche et rouge carte à jouer.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -184,7 +184,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
           <input id="q-bn" maxlength="40" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe 2">
           <div class="f2"><input id="q-b1" maxlength="30" placeholder="Joueur 1" aria-label="Équipe 2, joueur 1"><input id="q-b2" maxlength="30" placeholder="Joueur 2" aria-label="Équipe 2, joueur 2"></div>
         </div>
-        <label>Partie en<select id="q-target"><option value="1000">1000 points</option><option value="1500">1500 points</option><option value="2000" selected>2000 points</option><option value="3000">3000 points</option></select></label>
+        <label>Partie en<select id="q-target"><option value="1000" selected>1000 points</option><option value="1500">1500 points</option><option value="2000">2000 points</option><option value="3000">3000 points</option></select></label>
         <button class="pri big" type="submit">Commencer la partie</button>
       </form>
       <div class="box">
@@ -196,7 +196,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
         <div class="or">ou</div>
         <form id="creaf" style="display:grid;gap:10px">
           <label>Nom du nouveau tournoi<input id="c-name" maxlength="50" placeholder="Tournoi du samedi" required></label>
-          <label>Parties en<select id="c-target"><option value="1000">1000 points</option><option value="1500">1500 points</option><option value="2000" selected>2000 points</option><option value="3000">3000 points</option></select></label>
+          <label>Parties en<select id="c-target"><option value="1000" selected>1000 points</option><option value="1500">1500 points</option><option value="2000">2000 points</option><option value="3000">3000 points</option></select></label>
           <button type="submit">Créer le tournoi</button>
         </form>
       </div>
@@ -696,7 +696,7 @@ async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)
 
 /* ---------- feuille de marque ---------- */
 const findM=()=>openM?(openM.k==='f'?frees:parts).find(p=>p.id===openM.id):null;
-const target=m=>m.target||T?.target||2000;
+const target=m=>m.target||T?.target||1000;
 function openDlg(id,k){openM={id,k};seatFirst=null;$('e-a').value='';$('e-b').value='';fillDlg();if(!$('dlg').open)$('dlg').showModal()}
 function fillDlg(){
   const m=findM();if(!m){if($('dlg').open)$('dlg').close();return}
