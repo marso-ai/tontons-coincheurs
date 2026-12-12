@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d0112b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tontons Coincheurs">
+<title>Les Tontons Coincheurs</title>
+<meta name="description" content="Les Tontons Coincheurs, appli de coinche (belote coinchée) pour le téléphone. On lance une partie rapide entre deux équipes ou un tournoi : les équipes s'inscrivent par code, lien ou QR code, l'organisateur tire au sort les poules puis la phase finale (huitièmes, quarts, demies, finale). Chaque table choisit le premier donneur et note les points de chaque donne ; l'appli calcule victoires et goal average. Page blanche et rouge carte à jouer.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141414,#f2f0ee);--mute:light-dark(#5c5c62,#a8a6ab);--line:light-dark(#e4e2e0,#2c2b30);--card:light-dark(#ffffff,#1b1a1e);--soft:light-dark(#f6f4f2,#1f1e22);--red:#d0112b;--redk:light-dark(#b00e24,#ff5a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--red);color:#fff;position:relative;overflow:hidden;padding-top:max(18px,env(safe-area-inset-top))}
+header .suits{position:absolute;right:-14px;top:-34px;font-size:190px;line-height:1;opacity:.13;letter-spacing:-22px;pointer-events:none;font-family:serif}
+header h1{font-size:clamp(32px,6vw,56px);font-weight:900;overflow-wrap:anywhere;letter-spacing:-.01em}
+header .sub{font-size:16px;opacity:.92;margin:6px 0 0}
+header a{color:#fff}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none;margin:-10px 0 2px}
+.chip{display:inline-flex;gap:8px;align-items:center;background:#fff;color:var(--red);font:800 18px Archivo,sans-serif;padding:6px 12px;border-radius:999px;margin-top:10px;letter-spacing:.06em}
+.chip small{font:600 13px Inter,sans-serif;letter-spacing:0;color:#5c5c62}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:14px}
+.fig b{display:block;font:800 clamp(24px,3.4vw,36px)/1 Archivo,sans-serif}
+.fig span{font-size:14px;opacity:.9}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+nav button{color:#fff;background:transparent;border:0;flex:none;border-radius:999px}
+nav button[aria-pressed=true]{background:#fff;color:var(--red)}
+nav button:focus-visible{outline:3px solid #fff}
+.sync{font-size:13px;opacity:.92;margin-top:10px}
+[hidden]{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bar h2{font-size:clamp(22px,3vw,28px)}
+button{font:600 15px/1.1 Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:var(--line)}
+button.big{min-height:54px;font-size:17px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{font:16px Inter,sans-serif;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+label{font-size:14px;font-weight:600;color:var(--mute);display:grid;gap:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;margin-bottom:30px}
+.box{border:1.5px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);display:grid;gap:12px;align-content:start;background:var(--card)}
+.box.hot{border:2px solid var(--red)}
+.box h2{font-size:24px}
+.box p{margin:0;color:var(--mute)}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
+.eq{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--soft)}
+.eq h3{font-size:16px;display:flex;gap:8px;align-items:center}
+.eq h3 i{font-style:normal;font-family:serif;font-size:20px;color:var(--red)}
+.eq.k h3 i{color:var(--ink)}
+.or{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+#j-code{font:800 26px Archivo,sans-serif;letter-spacing:.2em;text-transform:uppercase;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.table{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit;height:auto}
+.table:hover{border-color:var(--ink)}
+.table.mine{border:2px solid var(--red)}
+.table.done{background:var(--soft)}
+.tno{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline}
+.row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n small{display:block;font-weight:400;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.row .s{font:800 30px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.row.win .s{color:var(--redk)}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:flex}
+.prog i{background:var(--red);display:block}.prog i+i{background:var(--ink)}
+.bye{border-style:dashed;cursor:default}
+.tl{display:grid;gap:10px;margin-bottom:28px}
+.ti{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.ti b{display:block;font:700 17px Archivo,sans-serif;overflow-wrap:anywhere}
+.ti span{font-size:14px;color:var(--mute)}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:clamp(20px,5vw,44px);display:grid;gap:14px;justify-items:start}
+.empty h2{font-size:clamp(24px,4vw,32px)}
+.empty p{margin:0;max-width:62ch;color:var(--mute)}
+.cards{font:700 48px/1 serif;color:var(--red);letter-spacing:4px}.cards .k{color:var(--ink)}
+.mybar{background:var(--soft);border-radius:16px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.mybar b{font-family:Archivo,sans-serif;font-size:19px}
+.champ{background:var(--red);color:#fff;border-radius:18px;padding:20px;margin-bottom:20px;display:grid;gap:4px}
+.champ b{font:900 clamp(28px,5vw,44px)/1.05 Archivo,sans-serif}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th:nth-child(2),td:nth-child(2){text-align:left}
+td.rk{font:800 18px Archivo,sans-serif;text-align:left;width:2em}
+tr.q td.rk{color:var(--redk)}
+tr.me td{background:var(--soft)}
+td .p{color:var(--mute);font-size:13px;display:block}
+td.ga{font-weight:700}
+.poules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:22px;margin-bottom:28px}
+.poule h3{font-size:22px;margin-bottom:6px}
+.brk{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:16px;overflow-x:auto;padding-bottom:8px;margin-bottom:26px}
+.col{display:grid;gap:10px;align-content:center}
+.col h3{font-size:16px;color:var(--mute);align-self:start}
+.km{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.km div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 10px;font-size:14px}
+.km div+div{border-top:1px solid var(--line)}
+.km .w{font-weight:700;color:var(--redk)}
+.km span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teams{display:grid;gap:0;margin-bottom:24px}
+.team{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.team .no{font:800 18px Archivo,sans-serif;color:var(--mute)}
+.team b{display:block}.team span{font-size:14px;color:var(--mute)}
+.team.out{opacity:.5}
+.share{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+#qr{background:#fff;padding:8px;border-radius:12px;width:148px;height:148px}
+#qr img,#qr canvas{width:132px;height:132px;display:block}
+.code{font:800 38px/1 Archivo,sans-serif;letter-spacing:.14em;color:var(--redk)}
+.note{font-size:13px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.acts.l{justify-content:flex-start}
+.admin{border:2px solid var(--red);border-radius:18px;padding:clamp(16px,3vw,24px);display:grid;gap:12px;margin-bottom:22px}
+.admin h2{font-size:22px}
+.admin p{margin:0;color:var(--mute)}
+dialog{border:0;border-radius:18px;padding:0;width:min(600px,calc(100vw - 16px));max-height:calc(100dvh - 16px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+.dh{background:var(--red);color:#fff;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
+.dh .t{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.dh .sc{font:800 38px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsub{grid-column:1/-1;font-size:13px;opacity:.9}
+.db{padding:16px 18px;display:grid;gap:16px}
+.step{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px}
+.step h3{font-size:19px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:8px}
+.pick button{min-height:52px;border-color:var(--line);font-size:16px}
+.pick button small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:2px}
+.dealer{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px}
+.dealer b{font:800 22px Archivo,sans-serif;color:var(--redk)}
+.res{background:var(--soft);border-radius:14px;padding:14px;font-weight:600}
+.res b{font:800 22px Archivo,sans-serif;color:var(--redk);display:block}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.entry input{font:800 26px Archivo,sans-serif;text-align:center;min-height:58px}
+.entry .full{grid-column:1/-1}
+.donnes{display:grid;max-height:230px;overflow:auto}
+.donne{display:grid;grid-template-columns:2em minmax(0,1fr) 3.6em 3.6em 40px;gap:6px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.donne b{text-align:right;font-size:16px}
+.donne button{min-height:36px;padding:0;border-color:var(--line)}
+.donne .hd{font-size:12px;color:var(--mute);font-weight:600}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.table{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="suits" aria-hidden="true">&#9824;&#xFE0E;&#9829;&#xFE0E;</div>
+  <div class="wrap">
+    <a href="#accueil" class="back" id="h-back" hidden>‹ Les Tontons Coincheurs</a>
+    <h1 id="h-title">Les Tontons Coincheurs</h1>
+    <p class="sub" id="h-sub">La coinche entre amis : une partie vite fait, ou un tournoi en bonne et due forme.</p>
+    <div id="h-code"></div>
+    <div class="figs" id="figs"></div>
+    <nav aria-label="Sections du tournoi" id="nav" hidden>
+      <button type="button" data-tab="matchs">Matchs</button>
+      <button type="button" data-tab="class">Classement</button>
+      <button type="button" data-tab="teams">Équipes</button>
+      <button type="button" data-tab="set" id="tab-set">Organisation</button>
+    </nav>
+    <div class="sync" id="sync">Connexion…</div>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+  <section id="v-home">
+    <div class="two">
+      <form class="box hot" id="quickf">
+        <h2>Partie rapide</h2>
+        <p>Deux équipes, une table, et c'est parti. Pas de code, pas d'inscription.</p>
+        <div class="eq"><h3><i>♥&#xFE0E;</i>Équipe 1</h3>
+          <input id="q-an" maxlength="40" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe 1">
+          <div class="f2"><input id="q-a1" maxlength="30" placeholder="Joueur 1" aria-label="Équipe 1, joueur 1"><input id="q-a2" maxlength="30" placeholder="Joueur 2" aria-label="Équipe 1, joueur 2"></div>
+        </div>
+        <div class="eq k"><h3><i>♠&#xFE0E;</i>Équipe 2</h3>
+          <input id="q-bn" maxlength="40" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe 2">
+          <div class="f2"><input id="q-b1" maxlength="30" placeholder="Joueur 1" aria-label="Équipe 2, joueur 1"><input id="q-b2" maxlength="30" placeholder="Joueur 2" aria-label="Équipe 2, joueur 2"></div>
+        </div>
+        <label>Partie en<select id="q-target"><option value="1000">1000 points</option><option value="1500">1500 points</option><option value="2000" selected>2000 points</option><option value="3000">3000 points</option></select></label>
+        <button class="pri big" type="submit">Commencer la partie</button>
+      </form>
+      <div class="box">
+        <h2>Tournoi</h2>
+        <form id="joinf" style="display:grid;gap:10px">
+          <label>Rejoindre avec le code de l'organisateur<input id="j-code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="CODE"></label>
+          <button class="pri" type="submit">Rejoindre le tournoi</button>
+        </form>
+        <div class="or">ou</div>
+        <form id="creaf" style="display:grid;gap:10px">
+          <label>Nom du nouveau tournoi<input id="c-name" maxlength="50" placeholder="Tournoi du samedi" required></label>
+          <label>Parties en<select id="c-target"><option value="1000">1000 points</option><option value="1500">1500 points</option><option value="2000" selected>2000 points</option><option value="3000">3000 points</option></select></label>
+          <button type="submit">Créer le tournoi</button>
+        </form>
+      </div>
+    </div>
+    <div id="flist-w"><div class="bar"><h2>Parties rapides</h2></div><div class="tl" id="flist"></div></div>
+    <div class="bar"><h2>Tournois</h2></div>
+    <div class="tl" id="tlist"></div>
+  </section>
+
+  <section id="v-t" hidden>
+    <div id="mybar"></div>
+    <div id="p-matchs"></div>
+    <div id="p-class" hidden></div>
+    <div id="p-teams" hidden>
+      <div class="two">
+        <form class="box hot" id="regf">
+          <h2>Inscrire une équipe</h2>
+          <label>Nom de l'équipe<input id="r-name" maxlength="40" required></label>
+          <div class="f2">
+            <label>Joueur 1<input id="r-p1" maxlength="30" required></label>
+            <label>Joueur 2<input id="r-p2" maxlength="30" required></label>
+          </div>
+          <button class="pri" type="submit">Inscrire l'équipe</button>
+          <p class="note" id="r-note"></p>
+        </form>
+        <div class="box">
+          <h2>Inviter les équipes</h2>
+          <div class="share">
+            <div id="qr" aria-label="QR code du lien d'inscription"></div>
+            <div style="display:grid;gap:8px">
+              <span class="note">Code du tournoi</span>
+              <span class="code" id="s-code"></span>
+              <button type="button" id="b-link">Copier le lien</button>
+              <button type="button" id="b-msg" class="ghost">Envoyer une invitation</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bar"><h2>Équipes inscrites</h2><span class="note" id="tcount"></span></div>
+      <div class="teams" id="tteams"></div>
+      <details id="pinbox"><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Je suis co-organisateur</summary>
+        <form id="pinf" class="f2" style="max-width:420px;align-items:end">
+          <label>Code organisateur<input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <button type="submit">Valider</button>
+        </form>
+      </details>
+    </div>
+    <div id="p-set" hidden>
+      <div class="bar"><h2>Organisation</h2></div>
+      <div class="box" style="margin-bottom:20px">
+        <h3 style="font-size:18px">Code organisateur : <span class="code" id="o-pin" style="font-size:28px"></span></h3>
+        <p>Donnez ce code aux autres organisateurs : dans l'onglet Équipes, « Je suis co-organisateur ». Ils pourront tirer les poules et la phase finale.</p>
+        <p class="note" id="o-adm"></p>
+      </div>
+      <div class="f2" style="margin-bottom:20px;max-width:720px">
+        <label>Nom<input id="o-name" maxlength="50"></label>
+        <label>Parties en<select id="o-target"><option value="1000">1000 pts</option><option value="1500">1500 pts</option><option value="2000">2000 pts</option><option value="3000">3000 pts</option></select></label>
+        <label>Match nul en poule<select id="o-tie"><option value="0.5">½ victoire</option><option value="0">0 victoire</option></select></label>
+      </div>
+      <div class="acts l" style="margin-bottom:20px">
+        <button type="button" id="o-close"></button>
+        <button type="button" class="ghost" id="o-undo">Annuler le dernier tirage</button>
+        <button type="button" class="ghost" id="o-del">Supprimer le tournoi</button>
+      </div>
+      <p class="note">Un tirage ne peut être annulé que si aucune donne n'a été saisie dans ses matchs.</p>
+    </div>
+  </section>
+</div></main>
+
+<dialog id="dlg" aria-label="Feuille de marque">
+  <div class="dh"><div class="t" id="d-na"></div><div class="sc"><span id="d-sa">0</span> – <span id="d-sb">0</span></div><div class="t" id="d-nb"></div><div class="dsub" id="d-sub"></div></div>
+  <div class="db">
+    <div class="step" id="seat1">
+      <h3>Avant de commencer : qui distribue la première donne ?</h3>
+      <div class="pick" id="seat1p"></div>
+      <span class="note">En cas de pause, l'appli saura qui doit distribuer ensuite.</span>
+    </div>
+    <div class="step" id="seat2" hidden>
+      <h3>Qui est assis à sa droite ?</h3>
+      <div class="pick" id="seat2p"></div>
+      <button type="button" class="ghost" id="seat-back">Retour</button>
+    </div>
+    <div class="res" id="d-res" hidden></div>
+    <div id="play" hidden style="display:grid;gap:14px">
+      <div class="dealer" id="dealer"><span>Donne <b id="d-no">1</b></span><span>distribue : <b id="d-dealer"></b></span><button type="button" class="ghost" id="seat-chg" style="min-height:36px">Changer</button></div>
+      <form class="entry" id="entf">
+        <label id="e-la">A<input id="e-a" type="number" min="0" max="9999" inputmode="numeric" placeholder="0"></label>
+        <label id="e-lb">B<input id="e-b" type="number" min="0" max="9999" inputmode="numeric" placeholder="0"></label>
+        <span class="note full">Chaque équipe note ses points de la donne. Une case laissée vide compte 0.</span>
+        <button class="pri full big" type="submit">Enregistrer la donne</button>
+      </form>
+      <div class="donnes" id="d-list"></div>
+    </div>
+    <div class="acts">
+      <button type="button" class="ghost" id="d-delf" hidden>Supprimer la partie</button>
+      <button type="button" class="ghost" id="d-close">Fermer</button>
+      <button type="button" class="pri" id="d-done">Partie terminée</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="ask" aria-label="Confirmation" style="width:min(440px,calc(100vw - 24px))">
+  <div class="db"><p id="ask-t" style="margin:0;font-weight:600"></p><div class="acts"><button type="button" class="ghost" id="ask-n">Annuler</button><button type="button" class="pri" id="ask-y">Confirmer</button></div></div>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const APP='Les Tontons Coincheurs';
+const APP_URL=location.origin+location.pathname;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const mkCode=()=>Array.from({length:6},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const LET='ABCDEFGHIJKLMNOP';
+
+/* ---------- base locale de secours (même interface que db) ---------- */
+function LocalDB(){
+  let st={};try{st=JSON.parse(lsGet('coinche-db2')||'{}')}catch(e){}
+  const ls=new Set(),fire=()=>{lsSet('coinche-db2',JSON.stringify(st));ls.forEach(f=>f())};
+  const snap=p=>({id:p.split('/').pop(),exists:p in st,data:()=>st[p],metadata:{fromCache:false}});
+  const kids=p=>Object.keys(st).filter(k=>k.startsWith(p+'/')&&k.split('/').length===p.split('/').length+1);
+  const sub=f=>{ls.add(f);setTimeout(f);return()=>ls.delete(f)};
+  return{
+    doc:p=>({get:async()=>snap(p),set:async d=>{st[p]=JSON.parse(JSON.stringify(d));fire()},delete:async()=>{delete st[p];fire()},onSnapshot:cb=>sub(()=>cb(snap(p)))}),
+    collection:p=>({get:async()=>({docs:kids(p).map(snap)}),onSnapshot:cb=>sub(()=>cb({docs:kids(p).map(snap),metadata:{fromCache:false}}))})
+  };
+}
+
+/* ---------- état ---------- */
+let db=null,local=false,myId=null,isOwner=false;
+let list=[],frees=[],T=null,teams=[],parts=[],code=null,tab='matchs',unsub=[],openM=null,seatFirst=null;
+const tp=c=>'tournois/'+c;
+const team=id=>teams.find(t=>t.id===id);
+const isAdm=()=>!!T&&(local||isOwner||T.org===myId||(T.admins||[]).includes(myId));
+const myTeam=()=>T&&(teams.find(t=>t.by&&t.by===myId)||teams.find(t=>t.id===lsGet('coinche-team-'+code)));
+let tT;
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,4500)}
+function setSync(t){$('sync').textContent=t}
+async function W(fn){
+  try{await fn();return true}
+  catch(e){toast("Enregistrement impossible : vérifiez la connexion internet.");return false}
+}
+function ask(t,fn){$('ask-t').textContent=t;$('ask').showModal();$('ask-y').onclick=()=>{$('ask-y').onclick=null;$('ask').close();fn()}}
+$('ask').addEventListener('close',()=>setTimeout(()=>$('ask-y').onclick=null));
+$('ask-n').onclick=()=>$('ask').close();
+const docs=s=>(s.docs||[]).map(d=>d.data()).filter(Boolean);
+
+/* ---------- démarrage ---------- */
+const ONLINE='En ligne : les scores se mettent à jour sur tous les téléphones';
+async function boot(){
+  myId=lsGet('coinche-me')||uid();lsSet('coinche-me',myId);
+  const cfg=window.FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||!cfg.apiKey||cfg.apiKey.startsWith('COLLER')){
+    db=LocalDB();local=true;
+    setSync(window.firebase?'Firebase n\'est pas encore configuré (fichier config.js) : mode local, sur cet appareil uniquement.':'Pas de réseau au démarrage : mode local, sur cet appareil uniquement.');
+    start();return;
+  }
+  try{
+    firebase.initializeApp(cfg);
+    const fs=firebase.firestore();
+    try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+    const fail=()=>toast('Enregistrement refusé par le serveur : vérifiez les règles Firestore.');
+    // les écritures partent tout de suite en local et sont envoyées dès que le réseau est là
+    db={
+      doc:p=>{const d=fs.doc(p);return{get:()=>d.get(),onSnapshot:(a,b)=>d.onSnapshot(a,b),set:x=>{d.set(x).catch(fail);return Promise.resolve()},delete:()=>{d.delete().catch(fail);return Promise.resolve()}}},
+      collection:p=>fs.collection(p)
+    };
+    setSync(navigator.onLine===false?'Pas de réseau : les points sont gardés et partiront au retour de la connexion':ONLINE);
+    addEventListener('offline',()=>setSync('Pas de réseau : les points sont gardés et partiront au retour de la connexion'));
+    addEventListener('online',()=>setSync(ONLINE));
+  }catch(e){db=LocalDB();local=true;setSync('Connexion à Firebase impossible : mode local, sur cet appareil uniquement.')}
+  start();
+}
+const recent=p=>{const c=db.collection(p);return c.orderBy?c.orderBy('at','desc').limit(40):c};function start(){
+  recent('tournois').onSnapshot(s=>{list=docs(s);renderHome()},()=>{});
+  recent('libres').onSnapshot(s=>{frees=docs(s);renderHome();if(openM?.k==='f')fillDlg()},()=>{});
+  route();
+}
+
+/* ---------- navigation ---------- */
+function route(){
+  const m=location.hash.slice(1).match(/^t-([A-Z0-9]{6})$/i);
+  if(m)openT(m[1].toUpperCase());else closeT();
+}
+addEventListener('hashchange',()=>{if(db)route()});
+function closeT(){
+  unsub.forEach(u=>typeof u==='function'&&u());unsub=[];T=null;code=null;teams=[];parts=[];
+  $('v-home').hidden=false;$('v-t').hidden=true;$('nav').hidden=true;$('h-back').hidden=true;$('h-sub').hidden=false;
+  $('h-title').textContent=APP;$('h-code').innerHTML='';document.title=APP;
+  renderHome();
+}
+function openT(c){
+  if(code===c)return;
+  closeT();code=c;
+  $('v-home').hidden=true;$('v-t').hidden=false;$('nav').hidden=false;$('h-back').hidden=false;$('h-sub').hidden=true;
+  $('h-title').textContent='Chargement…';$('p-matchs').innerHTML='';
+  let first=true;
+  unsub.push(db.doc(tp(c)).onSnapshot(s=>{
+    if(!s.exists){if(!s.metadata?.fromCache){T=null;$('h-title').textContent='Tournoi introuvable';$('nav').hidden=true;$('p-matchs').innerHTML=`<div class="empty"><h2>Aucun tournoi avec le code ${esc(c)}</h2><p>Vérifiez le code auprès de l'organisateur.</p><a href="#accueil"><button type="button">Retour</button></a></div>`}return}
+    T=s.data();
+    if(first){first=false;tab=(T.status==='inscriptions'&&!myTeam()&&!isAdm())?'teams':'matchs'}
+    render();
+  },()=>{}));
+  unsub.push(db.collection(tp(c)+'/equipes').onSnapshot(s=>{teams=docs(s).sort((a,b)=>a.at-b.at);if(T)render()},()=>{}));
+  unsub.push(db.collection(tp(c)+'/parties').onSnapshot(s=>{parts=docs(s);if(T)render();if(openM?.k==='t')fillDlg()},()=>{}));
+}
+
+/* ---------- calculs ---------- */
+const score=m=>(m.ds||[]).reduce((s,d)=>({a:s.a+(+d.a||0),b:s.b+(+d.b||0)}),{a:0,b:0});
+const winner=m=>{if(!m.done)return null;const s=score(m);return s.a>s.b?m.a:s.b>s.a?m.b:null};
+const pouleParts=g=>parts.filter(p=>p.ph==='poule'&&p.g===g).sort((a,b)=>a.tour-b.tour||a.t-b.t);
+const koParts=i=>parts.filter(p=>p.ph==='ko'&&p.st===i).sort((a,b)=>a.t-b.t);
+const pouleNames=()=>Object.keys(T?.poules||{}).sort();
+const poulesDone=()=>{const ps=parts.filter(p=>p.ph==='poule');return ps.length>0&&ps.every(p=>p.done)};
+function pouleTable(g){
+  const st={};
+  (T.poules[g]||[]).forEach(id=>{const t=team(id);if(t)st[id]={t,j:0,v:0,pp:0,pc:0,g}});
+  pouleParts(g).forEach(m=>{
+    const A=st[m.a],B=st[m.b];if(!A||!B||!m.done)return;
+    const s=score(m);A.j++;B.j++;A.pp+=s.a;A.pc+=s.b;B.pp+=s.b;B.pc+=s.a;
+    if(s.a>s.b)A.v++;else if(s.b>s.a)B.v++;else{A.v+=+T.tie;B.v+=+T.tie}
+  });
+  return Object.values(st).sort((x,y)=>y.v-x.v||(y.pp-y.pc)-(x.pp-x.pc)||y.pp-x.pp||x.t.name.localeCompare(y.t.name));
+}
+function roundRobin(ids){
+  const a=[...ids];if(a.length%2)a.push(null);
+  const n=a.length,out=[];
+  for(let r=0;r<n-1;r++){
+    for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y)out.push({tour:r+1,a:x,b:y})}
+    a.splice(1,0,a.pop());
+  }
+  return out;
+}
+const pow2=n=>{let p=1;while(p<n)p*=2;return p};
+const stageName=p=>({2:'Finale',4:'Demi-finales',8:'Quarts de finale',16:'Huitièmes de finale',32:'Seizièmes de finale',64:'32es de finale'}[p]||`Tour à ${p}`);
+function drawKO(seeded,avoid){
+  const P=pow2(Math.max(2,seeded.length)),nb=P-seeded.length;
+  const bye=seeded.slice(0,nb),rest=shuffle(seeded.slice(nb));
+  const grp=id=>pouleNames().find(g=>T.poules[g].includes(id));
+  let steps=0;
+  const bt=rem=>{
+    if(!rem.length)return[];if(++steps>100000)return null;
+    for(let i=1;i<rem.length;i++){
+      if(avoid&&grp(rem[0])===grp(rem[i]))continue;
+      const r=bt(rem.filter((_,k)=>k&&k!==i));if(r)return[[rem[0],rem[i]],...r];
+    }
+    return null;
+  };
+  let pairs=bt(rest);
+  if(!pairs){pairs=[];for(let i=0;i<rest.length;i+=2)pairs.push([rest[i],rest[i+1]])}
+  return{pairs,bye,name:stageName(P)};
+}
+function sides(m){
+  if(m.A)return[m.A,m.B||{}];
+  return[team(m.a)||{name:'?'},team(m.b)||{name:'?'}];
+}
+function players(m){
+  const [A,B]=sides(m);
+  return[{n:A.p1||'Joueur 1',t:A.name,k:'a1'},{n:A.p2||'Joueur 2',t:A.name,k:'a2'},{n:B.p1||'Joueur 1',t:B.name,k:'b1'},{n:B.p2||'Joueur 2',t:B.name,k:'b2'}];
+}
+const dealerOf=(m,i)=>m.seat?m.seat[i%4]:'';
+const curStage=()=>(T.ko||[]).length-1;
+function champion(){
+  const i=curStage();if(i<0)return null;
+  const kp=koParts(i);
+  if(kp.length===1&&!(T.ko[i].bye||[]).length&&kp[0].done)return winner(kp[0]);
+  return null;
+}
+
+/* ---------- accueil ---------- */
+function renderHome(){
+  if(T||code)return;
+  $('figs').innerHTML='';
+  const fl=[...frees].sort((a,b)=>(a.done-b.done)||b.at-a.at).slice(0,8);
+  $('flist-w').hidden=!fl.length;
+  $('flist').innerHTML=fl.map(m=>{const s=score(m);return `<div class="ti"><div><b>${esc(m.A.name)} ${s.a} – ${s.b} ${esc(m.B.name)}</b><span>${m.done?'Terminée':`En cours · ${(m.ds||[]).length} donne${(m.ds||[]).length>1?'s':''} · partie en ${+m.target}`}</span></div><button type="button" data-f="${esc(m.id)}">${m.done?'Voir':'Reprendre'}</button></div>`}).join('');
+  const st={inscriptions:'Inscriptions ouvertes',ferme:'Inscriptions closes',poules:'Poules en cours',finales:'Phase finale',fini:'Terminé'};
+  const tl=[...list].sort((a,b)=>(a.status==='fini')-(b.status==='fini')||b.at-a.at).slice(0,12);
+  $('tlist').innerHTML=tl.map(t=>`<div class="ti"><div><b>${esc(t.name)}</b><span>${esc(st[t.status]||'')} · code ${esc(t.id)}</span></div><a href="#t-${esc(t.id)}"><button type="button">${t.status==='inscriptions'?'S\'inscrire':'Ouvrir'}</button></a></div>`).join('')
+    ||`<div class="empty"><div class="cards" aria-hidden="true">♠&#xFE0E;<span class="k">♥&#xFE0E;</span>♦&#xFE0E;<span class="k">♣&#xFE0E;</span></div><h2>Pas encore de tournoi</h2><p>Créez-en un : vous obtiendrez un code, un lien et un QR code. Les équipes s'inscrivent depuis leur téléphone, puis vous tirez au sort les poules et la phase finale.</p></div>`;
+}
+
+/* ---------- tournoi ---------- */
+function render(){
+  if(!T)return;
+  document.title=`${T.name} · ${APP}`;
+  $('h-title').textContent=T.name;
+  $('h-code').innerHTML=`<span class="chip">${esc(T.id)} <small>code d'inscription</small></span>`;
+  const act=teams.filter(t=>!t.out).length,cur=T.status==='finales'?koParts(curStage()):parts.filter(p=>p.ph==='poule');
+  const phase={inscriptions:'Inscriptions',ferme:'Inscriptions closes',poules:'Poules',finales:T.ko?.[curStage()]?.name||'Phase finale',fini:'Terminé'}[T.status];
+  $('figs').innerHTML=[[act,'équipes'],[phase,'étape'],[T.status==='inscriptions'||T.status==='ferme'?'–':cur.filter(m=>!m.done).length,'matchs à jouer'],[+T.target,'points par partie']].map(([b,s])=>`<div class="fig"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  $('tab-set').hidden=!isAdm();
+  if(tab==='set'&&!isAdm())tab='matchs';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+  ['matchs','class','teams','set'].forEach(k=>$('p-'+k).hidden=k!==tab);
+  renderMine();renderMatchs();renderClass();renderTeams();renderSet();
+}
+function renderMine(){
+  const me=myTeam(),el=$('mybar');
+  if(!me){el.innerHTML='';return}
+  const mine=parts.filter(p=>(p.a===me.id||p.b===me.id)&&!p.done).sort((a,b)=>(a.ph==='ko')-(b.ph==='ko')||(a.tour||0)-(b.tour||0));
+  const nxt=mine[mine.length&&mine[0].ph==='ko'?0:0];
+  let txt=T.status==='inscriptions'?'Inscrite. Attendez le tirage des poules.':'Aucun match à jouer pour le moment.',btn='';
+  if(nxt){const o=team(nxt.a===me.id?nxt.b:nxt.a);txt=`${nxt.ph==='poule'?`Poule ${esc(nxt.g)} · tour ${nxt.tour}`:esc(T.ko[nxt.st].name)} : contre ${esc(o?.name)}${mine.length>1?` · encore ${mine.length-1} autre${mine.length>2?'s':''} ensuite`:''}`;btn=`<button type="button" class="pri" data-m="${nxt.id}">Saisir les points</button>`}
+  el.innerHTML=`<div class="mybar"><div><span class="note">Votre équipe</span><br><b>${esc(me.name)}</b><br><span>${txt}</span></div>${btn}</div>`;
+}
+function card(m,label){
+  const [A,B]=sides(m),s=score(m),w=winner(m),k=(m.ds||[]).length,me=myTeam()?.id;
+  const pa=Math.min(50,s.a/T.target*50),pb=Math.min(50,s.b/T.target*50);
+  const stt=m.done?'Terminé':k?`Donne ${k+1} · ${esc(dealerOf(m,k))} distribue`:m.seat?`${esc(m.seat[0])} distribue`:'À jouer';
+  const row=(t,sc,win)=>`<div class="row${win?' win':''}"><span class="n">${esc(t.name)}<small>${esc([t.p1,t.p2].filter(Boolean).join(' · ')||' ')}</small></span><span class="s">${sc}</span></div>`;
+  return `<button type="button" class="table${m.done?' done':''}${me&&(m.a===me||m.b===me)?' mine':''}" data-m="${m.id}"><span class="tno"><span>${label}</span><span>${stt}</span></span>${row(A,s.a,w&&w===m.a)}${row(B,s.b,w&&w===m.b)}<span class="prog" aria-hidden="true"><i style="width:${pa}%"></i><i style="width:${pb}%"></i></span></button>`;
+}
+function renderMatchs(){
+  const v=$('p-matchs'),adm=isAdm(),act=teams.filter(t=>!t.out);
+  let h='';
+  const ch=champion();
+  if(ch)h+=`<div class="champ"><span>Vainqueur du tournoi</span><b>${esc(team(ch)?.name)}</b><span>${esc([team(ch)?.p1,team(ch)?.p2].join(' et '))}</span></div>`;
+  if(T.status==='inscriptions'||T.status==='ferme'){
+    const n=act.length,maxP=Math.max(1,Math.floor(n/2)),defP=Math.min(maxP,Math.max(1,Math.round(n/4)));
+    if(adm&&n>=2)h+=`<div class="admin"><h2>Tirer au sort les poules</h2><p>${n} équipes inscrites. Dans chaque poule, toutes les équipes se rencontrent ; une partie se gagne au premier à ${+T.target} points.</p>
+      <div class="f2" style="max-width:520px;align-items:end"><label>Nombre de poules<select id="nb-p">${Array.from({length:maxP},(_,i)=>`<option value="${i+1}" ${i+1===defP?'selected':''}>${i+1} poule${i?'s':''}</option>`).join('')}</select></label><button class="pri big" type="button" id="b-poules">Tirer au sort</button></div><span class="note" id="nb-pv"></span></div>`;
+    h+=`<div class="empty"><div class="cards" aria-hidden="true">♠&#xFE0E;<span class="k">♥&#xFE0E;</span>♦&#xFE0E;<span class="k">♣&#xFE0E;</span></div><h2>${n} équipe${n>1?'s':''} inscrite${n>1?'s':''}</h2><p>${adm?(n<2?'Partagez le code pour que les équipes s\'inscrivent. Il en faut au moins deux.':'Quand tout le monde est inscrit, lancez le tirage des poules ci-dessus.'):'Les poules seront tirées au sort par l\'organisateur dès que les inscriptions seront terminées.'}</p><div class="acts l"><button type="button" data-tab="teams">${adm?'Inviter les équipes':'Voir les équipes'}</button></div></div>`;
+    v.innerHTML=h;
+    if($('nb-p')){const pv=()=>{const p=+$('nb-p').value,sz=Math.floor(n/p),r=n%p;$('nb-pv').textContent=`${p} poule${p>1?'s':''} : ${r?`${r} de ${sz+1} équipes et ${p-r} de ${sz}`:`${sz} équipes chacune`}.`};$('nb-p').onchange=pv;pv()}
+    return;
+  }
+  if(T.status==='poules'&&adm&&poulesDone()){
+    const minSz=Math.min(...pouleNames().map(g=>T.poules[g].length));
+    h+=`<div class="admin"><h2>Les poules sont terminées</h2><p>Choisissez combien d'équipes se qualifient par poule, puis tirez au sort la phase finale. Si le nombre de qualifiés n'est pas une puissance de 2, les meilleures équipes sont exemptées du premier tour.</p>
+      <div class="f2" style="max-width:520px;align-items:end"><label>Qualifiés par poule<select id="nb-q">${Array.from({length:minSz},(_,i)=>`<option value="${i+1}" ${i+1===Math.min(2,minSz)?'selected':''}>${i+1}</option>`).join('')}</select></label><button class="pri big" type="button" id="b-ko">Tirer la phase finale</button></div><span class="note" id="nb-qv"></span></div>`;
+  }
+  if(T.status==='finales'){
+    const i=curStage(),kp=koParts(i),done=kp.every(m=>m.done),nxt=[...kp.map(winner),...(T.ko[i].bye||[])].length;
+    if(adm&&done&&!ch)h+=`<div class="admin"><h2>${esc(T.ko[i].name)} terminé${T.ko[i].name.endsWith('s')?'s':'e'}</h2><p>${nxt} équipes qualifiées. Tirez au sort le tour suivant.</p><div class="acts l"><button class="pri big" type="button" id="b-next">Tirer : ${esc(stageName(pow2(nxt)))}</button></div></div>`;
+    h+=`<div class="bar"><h2>${esc(T.ko[i].name)}</h2></div><div class="grid">${kp.map(m=>card(m,`Table ${m.t}`)).join('')}${(T.ko[i].bye||[]).map(id=>`<div class="table bye"><span class="tno"><span>Exemptée</span><span>Qualifiée d'office</span></span><div class="row"><span class="n">${esc(team(id)?.name)}</span></div></div>`).join('')}</div>`;
+    if(i>0||parts.some(p=>p.ph==='poule'))h+=`<p class="note" style="margin-top:18px">Les matchs des tours précédents et des poules sont dans l'onglet Classement.</p>`;
+  }else{
+    h+=pouleNames().map(g=>{const pp=pouleParts(g),left=pp.filter(m=>!m.done).length;return `<div class="bar" style="margin-top:8px"><h2>Poule ${esc(g)}</h2><span class="note">${left?`${left} match${left>1?'s':''} à jouer`:'Terminée'}</span></div><div class="grid" style="margin-bottom:22px">${pp.map(m=>card(m,`Tour ${m.tour}`)).join('')}</div>`}).join('');
+  }
+  v.innerHTML=h;
+  if($('nb-q')){const pv=()=>{const q=+$('nb-q').value*pouleNames().length,P=pow2(Math.max(2,q));$('nb-qv').textContent=`${q} qualifiés → ${stageName(P)}${P>q?` (${P-q} exemptée${P-q>1?'s':''} au premier tour)`:''}.`};$('nb-q').onchange=pv;pv()}
+}
+function renderClass(){
+  const v=$('p-class'),me=myTeam()?.id;
+  if(T.status==='inscriptions'||T.status==='ferme'){v.innerHTML='<p class="note">Le classement apparaîtra après le tirage des poules.</p>';return}
+  const q=T.q||0;
+  let h='';
+  if((T.ko||[]).length){
+    h+=`<div class="bar"><h2>Phase finale</h2></div><div class="brk">${T.ko.map((s,i)=>`<div class="col"><h3>${esc(s.name)}</h3>${koParts(i).map(m=>{const sc=score(m),w=winner(m);return `<div class="km"><div class="${w===m.a?'w':''}"><span>${esc(team(m.a)?.name)}</span><b>${(m.ds||[]).length?sc.a:''}</b></div><div class="${w===m.b?'w':''}"><span>${esc(team(m.b)?.name)}</span><b>${(m.ds||[]).length?sc.b:''}</b></div></div>`}).join('')}${(s.bye||[]).map(id=>`<div class="km"><div><span>${esc(team(id)?.name)}</span><b>exempte</b></div></div>`).join('')}</div>`).join('')}</div>`;
+  }
+  h+=`<div class="poules">${pouleNames().map(g=>`<div class="poule"><h3>Poule ${esc(g)}</h3><div class="scroll"><table><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>V</th><th>Pour</th><th>Contre</th><th>Goal av.</th></tr></thead><tbody>${pouleTable(g).map((s,i)=>{const ga=s.pp-s.pc;return `<tr class="${q&&i<q?'q':''}${s.t.id===me?' me':''}"><td class="rk">${i+1}</td><td>${esc(s.t.name)}<span class="p">${esc(s.t.p1)} · ${esc(s.t.p2)}</span></td><td>${s.j}</td><td><b>${s.v}</b></td><td>${s.pp}</td><td>${s.pc}</td><td class="ga">${ga>0?'+':''}${ga}</td></tr>`}).join('')}</tbody></table></div></div>`).join('')}</div>
+  <p class="note">Classement de poule : victoires, puis goal average (points marqués − points encaissés), puis points marqués.${q?` En rouge : rang qualificatif (${q} par poule).`:''}</p>
+  <div class="acts l"><button type="button" id="b-copyc">Copier le classement</button></div>`;
+  v.innerHTML=h;
+}
+let qrFor='';
+function renderTeams(){
+  const adm=isAdm(),me=myTeam(),openReg=T.status==='inscriptions';
+  $('regf').hidden=!openReg||(!!me&&!adm);
+  $('r-note').textContent=adm?'En tant qu\'organisateur, vous pouvez inscrire des équipes à leur place.':'Une fois inscrite, votre équipe verra ses matchs en haut de l\'écran.';
+  $('s-code').textContent=T.id;
+  const link=APP_URL+'#t-'+T.id;
+  if(qrFor!==link&&window.QRCode){qrFor=link;$('qr').innerHTML='';try{new QRCode($('qr'),{text:link,width:132,height:132,colorDark:'#141414',colorLight:'#ffffff'})}catch(e){$('qr').hidden=true}}
+  if(!window.QRCode)$('qr').hidden=true;
+  $('pinbox').hidden=adm;
+  const grp=id=>pouleNames().find(g=>T.poules[g].includes(id));
+  $('tcount').textContent=`${teams.length} équipe${teams.length>1?'s':''}${openReg?' · inscriptions ouvertes':' · inscriptions fermées'}`;
+  $('tteams').innerHTML=teams.map((t,i)=>`<div class="team${t.out?' out':''}" data-t="${esc(t.id)}"><span class="no">${i+1}</span><div><b>${esc(t.name)}${t.id===me?.id?' (vous)':''}</b><span>${esc(t.p1)} · ${esc(t.p2)}${grp(t.id)?` · poule ${esc(grp(t.id))}`:''}${t.out?' · forfait':''}</span></div>${adm&&openReg?`<button type="button" class="ghost" data-del>Retirer</button>`:''}</div>`).join('')||'<p class="note">Aucune équipe pour l\'instant.</p>';
+}
+function renderSet(){
+  if(!isAdm())return;
+  if(document.activeElement!==$('o-name'))$('o-name').value=T.name;
+  $('o-target').value=T.target;$('o-tie').value=T.tie;$('o-pin').textContent=T.pin||'';
+  $('o-adm').textContent=`${1+(T.admins||[]).length} organisateur${(T.admins||[]).length?'s':''}.`;
+  $('o-close').textContent=T.status==='inscriptions'?'Fermer les inscriptions':'Rouvrir les inscriptions';
+  $('o-close').hidden=!(T.status==='inscriptions'||T.status==='ferme');
+}
+
+/* ---------- écritures ---------- */
+const saveT=patch=>W(()=>db.doc(tp(code)).set({...T,...patch}));
+const mPath=m=>m.A?'libres/'+m.id:tp(code)+'/parties/'+m.id;
+const saveM=m=>W(()=>db.doc(mPath(m)).set(m));
+
+$('quickf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=i=>$(i).value.trim();
+  const m={id:uid(),A:{name:v('q-an')||'Équipe 1',p1:v('q-a1')||'Joueur 1',p2:v('q-a2')||'Joueur 2'},B:{name:v('q-bn')||'Équipe 2',p1:v('q-b1')||'Joueur 3',p2:v('q-b2')||'Joueur 4'},target:+$('q-target').value,ds:[],seat:null,done:false,at:Date.now(),by:myId};
+  if(await W(()=>db.doc('libres/'+m.id).set(m))){
+    ['q-an','q-a1','q-a2','q-bn','q-b1','q-b2'].forEach(i=>$(i).value='');
+    frees=[...frees.filter(f=>f.id!==m.id),m];openDlg(m.id,'f');
+  }
+});
+$('joinf').addEventListener('submit',e=>{
+  e.preventDefault();const c=$('j-code').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(c)){toast('Le code fait 6 caractères');return}
+  $('j-code').value='';location.hash='t-'+c;
+});
+$('creaf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let c=mkCode();
+  for(let i=0;i<5;i++){const s=await db.doc(tp(c)).get().catch(()=>null);if(!s?.exists)break;c=mkCode()}
+  const t={id:c,name:$('c-name').value.trim()||'Tournoi de coinche',target:+$('c-target').value,tie:0.5,status:'inscriptions',org:myId,admins:[],pin:String(1000+Math.floor(Math.random()*9000)),at:Date.now(),poules:{},ko:[],q:0};
+  if(await W(()=>db.doc(tp(c)).set(t))){$('c-name').value='';location.hash='t-'+c;setTimeout(()=>{tab='teams';render()},50);toast(`Tournoi créé : code ${c}`)}
+});
+$('regf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const t={id:uid(),name:$('r-name').value.trim(),p1:$('r-p1').value.trim(),p2:$('r-p2').value.trim(),by:isAdm()?null:myId,out:false,at:Date.now()};
+  if(!t.name||!t.p1||!t.p2)return;
+  if(teams.some(x=>x.name.toLowerCase()===t.name.toLowerCase())){toast('Ce nom d\'équipe est déjà pris');return}
+  if(await W(()=>db.doc(tp(code)+'/equipes/'+t.id).set(t))){
+    if(!isAdm()){lsSet('coinche-team-'+code,t.id);tab='matchs'}
+    ['r-name','r-p1','r-p2'].forEach(i=>$(i).value='');toast(`${t.name} est inscrite`);render();
+  }
+});
+$('pinf').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('pin').value.trim()!==String(T.pin)){toast('Code organisateur incorrect');return}
+  $('pin').value='';saveT({admins:[...new Set([...(T.admins||[]),myId])]}).then(ok=>ok&&toast('Vous êtes co-organisateur'));
+});
+$('o-name').addEventListener('change',e=>{const v=e.target.value.trim();if(v)saveT({name:v})});
+$('o-target').addEventListener('change',e=>saveT({target:+e.target.value}));
+$('o-tie').addEventListener('change',e=>saveT({tie:+e.target.value}));
+$('o-close').onclick=()=>saveT({status:T.status==='inscriptions'?'ferme':'inscriptions'});
+$('o-undo').onclick=()=>{
+  if(T.status==='finales'){
+    const i=curStage(),kp=koParts(i);
+    if(kp.some(m=>(m.ds||[]).length)){toast('Des donnes ont déjà été saisies dans ce tour');return}
+    ask(`Annuler le tirage « ${T.ko[i].name} » ?`,()=>W(async()=>{for(const m of kp)await db.doc(tp(code)+'/parties/'+m.id).delete();const ko=T.ko.slice(0,-1);await db.doc(tp(code)).set({...T,ko,status:ko.length?'finales':'poules',q:ko.length?T.q:0})}));
+  }else if(T.status==='poules'){
+    const pp=parts.filter(p=>p.ph==='poule');
+    if(pp.some(m=>(m.ds||[]).length)){toast('Des donnes ont déjà été saisies en poule');return}
+    ask('Annuler le tirage des poules ? Les inscriptions seront rouvertes.',()=>W(async()=>{for(const m of pp)await db.doc(tp(code)+'/parties/'+m.id).delete();await db.doc(tp(code)).set({...T,poules:{},status:'inscriptions'})}));
+  }else toast('Aucun tirage à annuler');
+};
+$('o-del').onclick=()=>ask(`Supprimer « ${T.name} » avec ses équipes et ses scores ? C'est définitif.`,async()=>{
+  const c=code;
+  await W(async()=>{for(const p of parts)await db.doc(tp(c)+'/parties/'+p.id).delete();for(const t of teams)await db.doc(tp(c)+'/equipes/'+t.id).delete();await db.doc(tp(c)).delete()});
+  location.hash='accueil';
+});
+
+async function drawPoules(np){
+  if(T.status!=='inscriptions'&&T.status!=='ferme'){toast('Les poules sont déjà tirées');return}
+  const ids=shuffle(teams.filter(t=>!t.out).map(t=>t.id)),poules={};
+  for(let i=0;i<np;i++)poules[LET[i]]=[];
+  ids.forEach((id,i)=>poules[LET[i%np]].push(id));
+  const ok=await W(async()=>{
+    for(const g of Object.keys(poules)){
+      const rr=roundRobin(poules[g]);
+      for(let i=0;i<rr.length;i++){const id=uid();await db.doc(tp(code)+'/parties/'+id).set({id,ph:'poule',g,tour:rr[i].tour,t:i+1,a:rr[i].a,b:rr[i].b,ds:[],seat:null,done:false})}
+    }
+    await db.doc(tp(code)).set({...T,poules,status:'poules'});
+  });
+  if(ok){toast('Poules tirées au sort');tab='matchs';render()}
+}
+async function drawStage(seeded,avoid,q,expect){
+  if(expect!==undefined&&(T.ko||[]).length!==expect){toast('Ce tirage a déjà été fait');return}
+  const {pairs,bye,name}=drawKO(seeded,avoid),st=(T.ko||[]).length;
+  const ok=await W(async()=>{
+    for(let i=0;i<pairs.length;i++){const id=uid();await db.doc(tp(code)+'/parties/'+id).set({id,ph:'ko',st,t:i+1,a:pairs[i][0],b:pairs[i][1],ds:[],seat:null,done:false})}
+    await db.doc(tp(code)).set({...T,status:'finales',q:q??T.q,ko:[...(T.ko||[]),{name,bye}]});
+  });
+  if(ok)toast(`${name} : tirage effectué`);
+}
+
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;render();scrollTo({top:0});return}
+  const m=e.target.closest('[data-m]');if(m){openDlg(m.dataset.m,'t');return}
+  const f=e.target.closest('[data-f]');if(f){openDlg(f.dataset.f,'f');return}
+  const id=e.target.id;
+  if(id==='b-poules'){const np=+$('nb-p').value;ask(`Tirer au sort ${np} poule${np>1?'s':''} ? Les inscriptions seront fermées.`,()=>drawPoules(np))}
+  else if(id==='b-ko'){
+    const q=+$('nb-q').value;
+    const seeded=[];for(let r=0;r<q;r++){const lvl=pouleNames().map(g=>pouleTable(g)[r]).filter(Boolean).sort((x,y)=>y.v-x.v||(y.pp-y.pc)-(x.pp-x.pc)||y.pp-x.pp);seeded.push(...lvl.map(s=>s.t.id))}
+    const ex=(T.ko||[]).length;ask(`Tirer au sort la phase finale avec ${seeded.length} équipes qualifiées ?`,()=>drawStage(seeded,pouleNames().length>1,q,ex));
+  }else if(id==='b-next'){
+    const i=curStage(),nxt=shuffle([...koParts(i).map(winner).filter(Boolean),...(T.ko[i].bye||[])]);
+    const ex=(T.ko||[]).length;ask(`Tirer au sort : ${stageName(pow2(nxt.length))} ?`,()=>drawStage(nxt,false,undefined,ex));
+  }else if(id==='b-copyc'){
+    copy(`${T.name}\n`+pouleNames().map(g=>`Poule ${g}\n`+pouleTable(g).map((s,i)=>`${i+1}. ${s.t.name} : ${s.v} V, goal average ${s.pp-s.pc>=0?'+':''}${s.pp-s.pc}`).join('\n')).join('\n\n'),'Classement copié');
+  }else if(id==='b-link')copy(APP_URL+'#t-'+T.id,'Lien copié');
+  else if(id==='b-msg')share(`${APP} : inscris ton équipe au tournoi « ${T.name} » : ${APP_URL}#t-${T.id} (ou code ${T.id} dans l'appli)`,'Invitation copiée');
+  const tr=e.target.closest('[data-t]');
+  if(tr&&e.target.matches('[data-del]')){const t=team(tr.dataset.t);ask(`Retirer l'équipe ${t.name} ?`,()=>W(()=>db.doc(tp(code)+'/equipes/'+t.id).delete()))}
+});
+async function share(t,msg){if(navigator.share){try{await navigator.share({title:APP,text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t,msg)}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(t)}}
+
+/* ---------- feuille de marque ---------- */
+const findM=()=>openM?(openM.k==='f'?frees:parts).find(p=>p.id===openM.id):null;
+const target=m=>m.target||T?.target||2000;
+function openDlg(id,k){openM={id,k};seatFirst=null;$('e-a').value='';$('e-b').value='';fillDlg();if(!$('dlg').open)$('dlg').showModal()}
+function fillDlg(){
+  const m=findM();if(!m){if($('dlg').open)$('dlg').close();return}
+  const [A,B]=sides(m),s=score(m),k=(m.ds||[]).length,canEdit=!m.done,isF=openM.k==='f';
+  $('d-na').textContent=A.name;$('d-nb').textContent=B.name;$('d-sa').textContent=s.a;$('d-sb').textContent=s.b;
+  $('d-sub').textContent=isF?`Partie rapide en ${target(m)} points`:m.ph==='poule'?`Poule ${m.g} · tour ${m.tour} · en ${target(m)} points`:`${T.ko[m.st].name} · en ${target(m)} points`;
+  $('e-la').firstChild.textContent=A.name;$('e-lb').firstChild.textContent=B.name;
+  const needSeat=!m.seat&&canEdit;
+  $('seat1').hidden=!needSeat||!!seatFirst;$('seat2').hidden=!needSeat||!seatFirst;$('play').hidden=needSeat;
+  const ps=players(m);
+  if(needSeat&&!seatFirst)$('seat1p').innerHTML=ps.map(p=>`<button type="button" data-s1="${p.k}">${esc(p.n)}<small>${esc(p.t)}</small></button>`).join('');
+  if(needSeat&&seatFirst)$('seat2p').innerHTML=ps.filter(p=>p.k[0]!==seatFirst[0]).map(p=>`<button type="button" data-s2="${p.k}">${esc(p.n)}<small>${esc(p.t)}</small></button>`).join('');
+  $('entf').hidden=!canEdit;$('dealer').hidden=!canEdit;
+  $('d-no').textContent=k+1;$('d-dealer').textContent=dealerOf(m,k);
+  $('d-res').hidden=!m.done;
+  if(m.done){const ga=Math.abs(s.a-s.b);$('d-res').innerHTML=s.a===s.b?`<b>Match nul</b>${s.a} partout`:`<b>Victoire de ${esc(s.a>s.b?A.name:B.name)}</b>Goal average : +${ga} pour ${esc(s.a>s.b?A.name:B.name)}, −${ga} pour ${esc(s.a>s.b?B.name:A.name)}`}
+  $('d-list').innerHTML=k?`<div class="donne hd"><span>#</span><span>Donneur</span><b class="hd">${esc(A.name.slice(0,7))}</b><b class="hd">${esc(B.name.slice(0,7))}</b><span></span></div>`+m.ds.map((d,i)=>`<div class="donne"><span class="note">${i+1}</span><span>${esc(dealerOf(m,i))}</span><b>${+d.a}</b><b>${+d.b}</b>${canEdit&&i===k-1?`<button type="button" data-rm aria-label="Supprimer la dernière donne">×</button>`:'<span></span>'}</div>`).join(''):(m.seat?'<p class="note">Aucune donne enregistrée.</p>':'');
+  if(m.done&&k)$('play').hidden=false;
+  const hit=Math.max(s.a,s.b)>=target(m);
+  $('d-done').textContent=m.done?'Rouvrir la partie':hit?'Valider la victoire':'Partie terminée';
+  $('d-done').hidden=m.done&&!isF&&!isAdm();
+  $('d-delf').hidden=!isF;
+}
+$('seat1p').addEventListener('click',e=>{const b=e.target.closest('[data-s1]');if(!b)return;seatFirst=b.dataset.s1;fillDlg()});
+$('seat-back').onclick=()=>{seatFirst=null;fillDlg()};
+$('seat2p').addEventListener('click',e=>{
+  const b=e.target.closest('[data-s2]');if(!b)return;
+  const m=findM(),ps=players(m),by=k=>ps.find(p=>p.k===k).n,mate=k=>k[0]+(k[1]==='1'?'2':'1');
+  const d=seatFirst,r=b.dataset.s2;seatFirst=null;
+  saveM({...m,seat:[by(d),by(r),by(mate(d)),by(mate(r))]});
+});
+$('seat-chg').onclick=()=>{const m=findM();ask('Choisir à nouveau le premier donneur ? Les donnes déjà saisies sont conservées.',()=>saveM({...m,seat:null}))};
+$('entf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=findM();if(!m)return;
+  const a=+$('e-a').value||0,b=+$('e-b').value||0;
+  if(a<0||b<0||a>9999||b>9999){toast('Points invalides');return}
+  if(!a&&!b&&!confirm0){confirm0=true;toast('Les deux cases sont vides : appuyez encore pour enregistrer 0 – 0');return}
+  confirm0=false;
+  const ds=[...(m.ds||[]),{a,b,at:Date.now()}];
+  if(await saveM({...m,ds})){
+    $('e-a').value='';$('e-b').value='';
+    const s=score({ds}),[A,B]=sides(m);
+    if(Math.max(s.a,s.b)>=target(m))toast(s.a===s.b?'Égalité au-dessus de l\'objectif : jouez une donne de plus':`${s.a>s.b?A.name:B.name} atteint ${target(m)} points : validez la victoire`);
+    else toast(`Donne ${ds.length} enregistrée · ${dealerOf(m,ds.length)} distribue`);
+  }
+});
+let confirm0=false;
+$('d-list').addEventListener('click',e=>{
+  if(!e.target.closest('[data-rm]'))return;
+  const m=findM();saveM({...m,ds:m.ds.slice(0,-1)});
+});
+$('d-done').onclick=()=>{
+  const m=findM(),s=score(m);
+  if(m.done){saveM({...m,done:false});return}
+  if(m.ph==='ko'&&s.a===s.b){toast('Pas de match nul en phase finale : jouez une donne de plus');return}
+  ask(openM.k==='f'?'Terminer cette partie ?':'Terminer ce match ? Le score ne pourra plus être modifié, sauf par un organisateur.',async()=>{if(await saveM({...m,done:true}))$('dlg').close()});
+};
+$('d-delf').onclick=()=>{const m=findM();ask('Supprimer cette partie rapide ?',async()=>{if(await W(()=>db.doc('libres/'+m.id).delete()))$('dlg').close()})};
+$('d-close').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('close',()=>{openM=null;seatFirst=null});
+
+renderHome();boot();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
