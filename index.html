@@ -246,6 +246,14 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
           </div>
         </div>
       </div>
+      <details id="claimbox" class="box" style="margin-bottom:18px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700">Mon équipe est déjà inscrite (autre téléphone)</summary>
+        <form id="claimf" class="f2" style="align-items:end;margin-top:10px">
+          <label>Équipe<select id="cl-t"></select></label>
+          <label>Code équipe<input id="cl-c" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 chiffres"></label>
+          <button type="submit" class="pri">C'est mon équipe</button>
+        </form>
+        <p class="note">Le code équipe s'affiche sur le téléphone qui a inscrit l'équipe. Les organisateurs le voient aussi dans la liste des équipes.</p>
+      </details>
       <div class="bar"><h2>Équipes inscrites</h2><span class="note" id="tcount"></span></div>
       <div class="teams" id="tteams"></div>
       <details id="pinbox"><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Je suis co-organisateur</summary>
@@ -272,7 +280,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
         <button type="button" class="ghost" id="o-undo">Annuler le dernier tirage</button>
         <button type="button" class="ghost" id="o-del">Supprimer le tournoi</button>
       </div>
-      <p class="note">Un tirage ne peut être annulé que si aucune donne n'a été saisie dans ses matchs.</p>
+      <p class="note">Un tirage ne peut être annulé que si aucune donne n'a été saisie dans ses matchs. Pour seulement déplacer des équipes, utilisez « Modifier le tirage » dans l'onglet Matchs.</p>
     </div>
   </section>
 </div></main>
@@ -284,6 +292,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
       <h3>Avant de commencer : qui distribue la première donne ?</h3>
       <div class="pick" id="seat1p"></div>
       <span class="note">En cas de pause, l'appli saura qui doit distribuer ensuite.</span>
+      <button type="button" class="ghost" id="fin-on1">Saisir seulement le score final de chaque manche</button>
     </div>
     <div class="step" id="seat2" hidden>
       <h3>Qui est assis à sa droite ?</h3>
@@ -291,13 +300,15 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
       <button type="button" class="ghost" id="seat-back">Retour</button>
     </div>
     <div class="res" id="d-res" hidden></div>
+    <p class="note" id="d-lock" hidden style="margin:0">Consultation seulement : les points de ce match sont saisis par les deux équipes qui le jouent, ou par un organisateur.</p>
     <div id="play" hidden style="display:grid;gap:14px">
       <div class="dealer" id="dealer"><span>Donne <b id="d-no">1</b></span><span>distribue : <b id="d-dealer"></b></span><button type="button" class="ghost" id="seat-chg" style="min-height:36px">Changer</button></div>
       <form class="entry" id="entf">
         <label id="e-la">A<input id="e-a" type="number" min="0" max="9999" inputmode="numeric" placeholder="0"></label>
         <label id="e-lb">B<input id="e-b" type="number" min="0" max="9999" inputmode="numeric" placeholder="0"></label>
-        <span class="note full">Chaque équipe note ses points de la donne. Une case laissée vide compte 0.</span>
-        <button class="pri full big" type="submit">Enregistrer la donne</button>
+        <span class="note full" id="e-help">Chaque équipe note ses points de la donne. Une case laissée vide compte 0.</span>
+        <button class="pri full big" type="submit" id="e-go">Enregistrer la donne</button>
+        <button type="button" class="ghost full" id="fin-tog">Saisir seulement le score final de la manche</button>
       </form>
       <div class="donnes" id="d-list"></div>
     </div>
@@ -329,8 +340,9 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const mkCode=()=>Array.from({length:6},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const MEM={};
+const lsGet=k=>{try{const v=localStorage.getItem(k);return v??MEM[k]??null}catch(e){return MEM[k]??null}};
+const lsSet=(k,v)=>{MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}};
 const LET='ABCDEFGHIJKLMNOP';const TARGET=1000;
 
 /* ---------- base locale de secours (même interface que db) ---------- */
@@ -352,6 +364,7 @@ let list=[],frees=[],T=null,teams=[],parts=[],code=null,tab='matchs',unsub=[],op
 const tp=c=>'tournois/'+c;
 const team=id=>teams.find(t=>t.id===id);
 const isAdm=()=>!!T&&(local||isOwner||T.org===myId||(T.admins||[]).includes(myId));
+const tcode=id=>{let h=7;for(const c of String(id)+'tontons')h=(h*31+c.charCodeAt(0))>>>0;return String(1000+h%9000)};
 const myTeam=()=>T&&(teams.find(t=>t.by&&t.by===myId)||teams.find(t=>t.id===lsGet('coinche-team-'+code)));
 let tT;
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,4500)}
@@ -446,15 +459,16 @@ const pouleParts=g=>parts.filter(p=>p.ph==='poule'&&p.g===g).sort((a,b)=>a.tour-
 const koParts=i=>parts.filter(p=>p.ph==='ko'&&p.st===i).sort((a,b)=>a.t-b.t);
 const pouleNames=()=>Object.keys(T?.poules||{}).sort();
 const poulesDone=()=>{const ps=parts.filter(p=>p.ph==='poule');return ps.length>0&&ps.every(p=>p.done)};
+const rankCmp=(x,y)=>y.v-x.v||y.mw-x.mw||(y.pp-y.pc)-(x.pp-x.pc)||y.pp-x.pp||x.t.name.localeCompare(y.t.name);
 function pouleTable(g){
   const st={};
-  (T.poules[g]||[]).forEach(id=>{const t=team(id);if(t)st[id]={t,j:0,v:0,pp:0,pc:0,g}});
+  (T.poules[g]||[]).forEach(id=>{const t=team(id);if(t)st[id]={t,j:0,v:0,mw:0,pp:0,pc:0,g}});
   pouleParts(g).forEach(m=>{
     const A=st[m.a],B=st[m.b];if(!A||!B||!m.done)return;
-    const s=score(m),w=winSide(m);A.j++;B.j++;A.pp+=s.a;A.pc+=s.b;B.pp+=s.b;B.pc+=s.a;
+    const s=score(m),w=winSide(m),r=manches(m);A.j++;B.j++;A.pp+=s.a;A.pc+=s.b;B.pp+=s.b;B.pc+=s.a;A.mw+=r.wa;B.mw+=r.wb;
     if(w==='a')A.v++;else if(w==='b')B.v++;else{A.v+=+T.tie;B.v+=+T.tie}
   });
-  return Object.values(st).sort((x,y)=>y.v-x.v||(y.pp-y.pc)-(x.pp-x.pc)||y.pp-x.pp||x.t.name.localeCompare(y.t.name));
+  return Object.values(st).sort(rankCmp);
 }
 function roundRobin(ids){
   const a=[...ids];if(a.length%2)a.push(null);
@@ -560,7 +574,7 @@ function renderMine(){
   const nxt=mine[mine.length&&mine[0].ph==='ko'?0:0];
   let txt=T.status==='inscriptions'?'Inscrite. Attendez le tirage des poules.':'Aucun match à jouer pour le moment.',btn='';
   if(nxt){const o=team(nxt.a===me.id?nxt.b:nxt.a);txt=`${nxt.ph==='poule'?`Poule ${esc(nxt.g)} · tour ${nxt.tour}`:esc(T.ko[nxt.st].name)} : contre ${esc(o?.name)}${mine.length>1?` · encore ${mine.length-1} autre${mine.length>2?'s':''} ensuite`:''}`;btn=`<button type="button" class="pri" data-m="${nxt.id}">Saisir les points</button>`}
-  el.innerHTML=`<div class="mybar"><div><span class="note">Votre équipe</span><br><b>${esc(me.name)}</b><br><span>${txt}</span></div>${btn}</div>`;
+  el.innerHTML=`<div class="mybar"><div><span class="note">Votre équipe</span><br><b>${esc(me.name)}</b><br><span>${txt}</span><br><span class="note">Code équipe : <b>${tcode(me.id)}</b>, à donner à votre partenaire pour qu'il puisse aussi saisir les points sur son téléphone.</span></div>${btn}</div>`;
 }
 function card(m,label){
   const [A,B]=sides(m),r=manches(m),w=winner(m),k=(m.ds||[]).length,me=myTeam()?.id;
@@ -590,6 +604,7 @@ function renderMatchs(){
     h+=`<div class="admin"><h2>Les poules sont terminées</h2><p>Choisissez combien d'équipes se qualifient par poule, puis tirez au sort la phase finale. Si le nombre de qualifiés n'est pas une puissance de 2, les meilleures équipes sont exemptées du premier tour.</p>
       <div class="f2" style="max-width:520px;align-items:end"><label>Qualifiés par poule<select id="nb-q">${Array.from({length:minSz},(_,i)=>`<option value="${i+1}" ${i+1===Math.min(2,minSz)?'selected':''}>${i+1}</option>`).join('')}</select></label><button class="pri big" type="button" id="b-ko">Tirer la phase finale</button></div><span class="note" id="nb-qv"></span></div>`;
   }
+  if(adm&&(T.status==='poules'||T.status==='finales')&&!ch)h+=swapBox();
   if(T.status==='finales'){
     const i=curStage(),kp=koParts(i),done=kp.every(m=>m.done),nxt=[...kp.map(winner),...(T.ko[i].bye||[])].length;
     if(adm&&done&&!ch)h+=`<div class="admin"><h2>${esc(T.ko[i].name)} terminé${T.ko[i].name.endsWith('s')?'s':'e'}</h2><p>${nxt} équipes qualifiées. Tirez au sort le tour suivant.</p><div class="acts l"><button class="pri big" type="button" id="b-next">Tirer : ${esc(stageName(pow2(nxt)))}</button></div></div>`;
@@ -609,8 +624,8 @@ function renderClass(){
   if((T.ko||[]).length){
     h+=`<div class="bar"><h2>Phase finale</h2></div><div class="brk">${T.ko.map((s,i)=>`<div class="col"><h3>${esc(s.name)}</h3>${koParts(i).map(m=>{const sc=score(m),w=winner(m);return `<div class="km"><div class="${w===m.a?'w':''}"><span>${esc(team(m.a)?.name)}</span><b>${(m.ds||[]).length?sc.a:''}</b></div><div class="${w===m.b?'w':''}"><span>${esc(team(m.b)?.name)}</span><b>${(m.ds||[]).length?sc.b:''}</b></div></div>`}).join('')}${(s.bye||[]).map(id=>`<div class="km"><div><span>${esc(team(id)?.name)}</span><b>exempte</b></div></div>`).join('')}</div>`).join('')}</div>`;
   }
-  h+=`<div class="poules">${pouleNames().map(g=>`<div class="poule"><h3>Poule ${esc(g)}</h3><div class="scroll"><table><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>V</th><th>Pour</th><th>Contre</th><th>Goal av.</th></tr></thead><tbody>${pouleTable(g).map((s,i)=>{const ga=s.pp-s.pc;return `<tr class="${q&&i<q?'q':''}${s.t.id===me?' me':''}"><td class="rk">${i+1}</td><td>${esc(s.t.name)}<span class="p">${esc(s.t.p1)} · ${esc(s.t.p2)}</span></td><td>${s.j}</td><td><b>${s.v}</b></td><td>${s.pp}</td><td>${s.pc}</td><td class="ga">${ga>0?'+':''}${ga}</td></tr>`}).join('')}</tbody></table></div></div>`).join('')}</div>
-  <p class="note">Classement de poule : victoires, puis goal average (points marqués − points encaissés), puis points marqués.${q?` En rouge : rang qualificatif (${q} par poule).`:''}</p>
+  h+=`<div class="poules">${pouleNames().map(g=>`<div class="poule"><h3>Poule ${esc(g)}</h3><div class="scroll"><table><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>V</th><th>Manches</th><th>Pour</th><th>Contre</th><th>Goal av.</th></tr></thead><tbody>${pouleTable(g).map((s,i)=>{const ga=s.pp-s.pc;return `<tr class="${q&&i<q?'q':''}${s.t.id===me?' me':''}"><td class="rk">${i+1}</td><td>${esc(s.t.name)}<span class="p">${esc(s.t.p1)} · ${esc(s.t.p2)}</span></td><td>${s.j}</td><td><b>${s.v}</b></td><td>${s.mw}</td><td>${s.pp}</td><td>${s.pc}</td><td class="ga">${ga>0?'+':''}${ga}</td></tr>`}).join('')}</tbody></table></div></div>`).join('')}</div>
+  <p class="note">Classement de poule : nombre de victoires, puis nombre de manches gagnées, puis goal average (points marqués − points encaissés).${q?` En rouge : rang qualificatif (${q} par poule).`:''}</p>
   <div class="acts l"><button type="button" id="b-copyc">Copier le classement</button></div>`;
   v.innerHTML=h;
 }
@@ -624,9 +639,11 @@ function renderTeams(){
   if(qrFor!==link&&window.QRCode){qrFor=link;$('qr').innerHTML='';try{new QRCode($('qr'),{text:link,width:132,height:132,colorDark:'#141414',colorLight:'#ffffff'})}catch(e){$('qr').hidden=true}}
   if(!window.QRCode)$('qr').hidden=true;
   $('pinbox').hidden=adm;
+  $('claimbox').hidden=!!me||adm||!teams.length;
+  if(!$('claimbox').hidden&&document.activeElement!==$('cl-t')){const v=$('cl-t').value;$('cl-t').innerHTML=teams.filter(t=>!t.out).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');if(v)$('cl-t').value=v}
   const grp=id=>pouleNames().find(g=>T.poules[g].includes(id));
   $('tcount').textContent=`${teams.length} équipe${teams.length>1?'s':''}${openReg?' · inscriptions ouvertes':' · inscriptions fermées'}`;
-  $('tteams').innerHTML=teams.map((t,i)=>`<div class="team${t.out?' out':''}" data-t="${esc(t.id)}"><span class="no">${i+1}</span><div><b>${esc(t.name)}${t.id===me?.id?' (vous)':''}</b><span>${esc(t.p1)} · ${esc(t.p2)}${grp(t.id)?` · poule ${esc(grp(t.id))}`:''}${t.out?' · forfait':''}</span></div>${adm&&openReg?`<button type="button" class="ghost" data-del>Retirer</button>`:''}</div>`).join('')||'<p class="note">Aucune équipe pour l\'instant.</p>';
+  $('tteams').innerHTML=teams.map((t,i)=>`<div class="team${t.out?' out':''}" data-t="${esc(t.id)}"><span class="no">${i+1}</span><div><b>${esc(t.name)}${t.id===me?.id?' (vous)':''}</b><span>${esc(t.p1)} · ${esc(t.p2)}${grp(t.id)?` · poule ${esc(grp(t.id))}`:''}${t.out?' · forfait':''}${adm?` · code équipe ${tcode(t.id)}`:''}</span></div>${adm&&openReg?`<button type="button" class="ghost" data-del>Retirer</button>`:''}</div>`).join('')||'<p class="note">Aucune équipe pour l\'instant.</p>';
 }
 function renderSet(){
   if(!isAdm())return;
@@ -674,6 +691,12 @@ $('regf').addEventListener('submit',async e=>{
     ['r-name','r-p1','r-p2'].forEach(i=>$(i).value='');toast(`${t.name} est inscrite`);render();
   }
 });
+$('claimf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=team($('cl-t').value);if(!t)return;
+  if($('cl-c').value.trim()!==tcode(t.id)){toast('Code équipe incorrect');return}
+  $('cl-c').value='';lsSet('coinche-team-'+code,t.id);tab='matchs';render();toast(`Vous êtes l'équipe ${t.name}`);
+});
 $('pinf').addEventListener('submit',e=>{
   e.preventDefault();
   if($('pin').value.trim()!==String(T.pin)){toast('Code organisateur incorrect');return}
@@ -700,6 +723,30 @@ $('o-del').onclick=()=>ask(`Supprimer « ${T.name} » avec ses équipes et ses s
   location.hash='accueil';
 });
 
+/* modifier le tirage : échanger deux équipes */
+function swapList(){
+  if(T.status==='poules')return pouleNames().flatMap(g=>T.poules[g].map(id=>({id,l:`${team(id)?.name||'?'} (poule ${g})`,g})));
+  const i=curStage();return [...koParts(i).flatMap(m=>[m.a,m.b].map(id=>({id,l:`${team(id)?.name||'?'} (table ${m.t})`,g:'t'+m.t}))),...(T.ko[i].bye||[]).map(id=>({id,l:`${team(id)?.name||'?'} (exemptée)`,g:'bye'}))];
+}
+function swapBox(){
+  const L=swapList(),o=L.map(x=>`<option value="${esc(x.id)}">${esc(x.l)}</option>`).join('');
+  return `<details class="admin" id="swapbox"${document.getElementById('swapbox')?.open?' open':''}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800">Modifier le tirage</summary>
+    <p>Échangez deux équipes de ${T.status==='poules'?'poule':'place dans ce tour'}. Possible tant que leurs matchs n'ont pas commencé.</p>
+    <div class="f2" style="max-width:720px;align-items:end"><label>Équipe<select id="sw-a">${o}</select></label><label>Échanger avec<select id="sw-b">${o}</select></label></div>
+    <div class="acts l"><button class="pri" type="button" id="b-swap">Échanger</button></div></details>`;
+}
+async function swapTeams(x,y){
+  const L=swapList(),X=L.find(v=>v.id===x),Y=L.find(v=>v.id===y);
+  if(!X||!Y||x===y||X.g===Y.g){toast(T.status==='poules'?'Choisissez deux équipes de poules différentes':'Choisissez deux équipes de tables différentes');return}
+  const ko=T.status==='finales',i=curStage();
+  const ms=parts.filter(p=>(ko?p.ph==='ko'&&p.st===i:p.ph==='poule')&&[p.a,p.b].some(v=>v===x||v===y));
+  if(ms.some(m=>(m.ds||[]).length||m.done)){toast('Impossible : un match de ces équipes a déjà commencé');return}
+  const sw=v=>v===x?y:v===y?x:v,patch={};
+  if(ko)patch.ko=T.ko.map((st,k)=>k===i?{...st,bye:(st.bye||[]).map(sw)}:st);
+  else{patch.poules={};for(const g of pouleNames())patch.poules[g]=T.poules[g].map(sw)}
+  const ok=await W(async()=>{for(const m of ms)await db.doc(tp(code)+'/parties/'+m.id).set({...m,a:sw(m.a),b:sw(m.b),seat:null});await db.doc(tp(code)).set({...T,...patch})});
+  if(ok)toast(`${team(x)?.name} et ${team(y)?.name} ont été échangées`);
+}
 async function drawPoules(np){
   if(T.status!=='inscriptions'&&T.status!=='ferme'){toast('Les poules sont déjà tirées');return}
   const ids=shuffle(teams.filter(t=>!t.out).map(t=>t.id)),poules={};
@@ -732,14 +779,15 @@ document.addEventListener('click',e=>{
   if(id==='b-poules'){const np=+$('nb-p').value;ask(`Tirer au sort ${np} poule${np>1?'s':''} ? Les inscriptions seront fermées.`,()=>drawPoules(np))}
   else if(id==='b-ko'){
     const q=+$('nb-q').value;
-    const seeded=[];for(let r=0;r<q;r++){const lvl=pouleNames().map(g=>pouleTable(g)[r]).filter(Boolean).sort((x,y)=>y.v-x.v||(y.pp-y.pc)-(x.pp-x.pc)||y.pp-x.pp);seeded.push(...lvl.map(s=>s.t.id))}
+    const seeded=[];for(let r=0;r<q;r++){const lvl=pouleNames().map(g=>pouleTable(g)[r]).filter(Boolean).sort(rankCmp);seeded.push(...lvl.map(s=>s.t.id))}
     const ex=(T.ko||[]).length;ask(`Tirer au sort la phase finale avec ${seeded.length} équipes qualifiées ?`,()=>drawStage(seeded,pouleNames().length>1,q,ex));
   }else if(id==='b-next'){
     const i=curStage(),nxt=shuffle([...koParts(i).map(winner).filter(Boolean),...(T.ko[i].bye||[])]);
     const ex=(T.ko||[]).length;ask(`Tirer au sort : ${stageName(pow2(nxt.length))} ?`,()=>drawStage(nxt,false,undefined,ex));
   }else if(id==='b-copyc'){
-    copy(`${T.name}\n`+pouleNames().map(g=>`Poule ${g}\n`+pouleTable(g).map((s,i)=>`${i+1}. ${s.t.name} : ${s.v} V, goal average ${s.pp-s.pc>=0?'+':''}${s.pp-s.pc}`).join('\n')).join('\n\n'),'Classement copié');
-  }else if(id==='b-link')copy(APP_URL+'#t-'+T.id,'Lien copié');
+    copy(`${T.name}\n`+pouleNames().map(g=>`Poule ${g}\n`+pouleTable(g).map((s,i)=>`${i+1}. ${s.t.name} : ${s.v} V, ${s.mw} manche${s.mw>1?'s':''}, goal average ${s.pp-s.pc>=0?'+':''}${s.pp-s.pc}`).join('\n')).join('\n\n'),'Classement copié');
+  }else if(id==='b-swap'){const x=$('sw-a').value,y=$('sw-b').value;ask(`Échanger ${team(x)?.name} et ${team(y)?.name} ?`,()=>swapTeams(x,y))}
+  else if(id==='b-link')copy(APP_URL+'#t-'+T.id,'Lien copié');
   else if(id==='b-msg')share(`${APP} : inscris ton équipe au tournoi « ${T.name} » : ${APP_URL}#t-${T.id} (ou code ${T.id} dans l'appli)`,'Invitation copiée');
   const tr=e.target.closest('[data-t]');
   if(tr&&e.target.matches('[data-del]')){const t=team(tr.dataset.t);ask(`Retirer l'équipe ${t.name} ?`,()=>W(()=>db.doc(tp(code)+'/equipes/'+t.id).delete()))}
@@ -758,26 +806,30 @@ function fillDlg(){
   if(wasDone===false&&m.done){wasDone=true;seenWins=nw;const w=winSide(m),[WA,WB]=sides(m);if(w){$('dlg').close();celebrate(w==='a'?WA.name:WB.name,isFinal(m));return}}
   if(seenWins!==null&&nw>seenWins&&!m.done){const [WA,WB]=sides(m),lw=r.list.filter(x=>x.w).pop();seenWins=nw;celebrate(lw.w==='a'?WA.name:WB.name,false,`Manche ${nw} gagnée !`)}
   wasDone=!!m.done;seenWins=nw;
-  const [A,B]=sides(m),s=score(m),k=(m.ds||[]).length,canEdit=!m.done,isF=openM.k==='f',multi=need(m)>1;
+  const [A,B]=sides(m),s=score(m),k=(m.ds||[]).length,isF=openM.k==='f',multi=need(m)>1,me=isF?null:myTeam()?.id,mine=isF||isAdm()||(!!me&&(m.a===me||m.b===me)),canEdit=!m.done&&mine;
   const hs=multi&&m.done?{a:r.wa,b:r.wb}:r.cur;
   $('d-na').textContent=A.name;$('d-nb').textContent=B.name;$('d-sa').textContent=hs.a;$('d-sb').textContent=hs.b;
   const mtxt=multi?(m.done?` · ${r.wa}–${r.wb} en manches`:` · manche ${r.no} · manches ${r.wa}–${r.wb}`):'';
   $('d-sub').textContent=isF?`Partie rapide en ${target(m)} points`:(m.ph==='poule'?`Poule ${m.g} · tour ${m.tour}`:T.ko[m.st].name)+mtxt;
   $('e-la').firstChild.textContent=A.name;$('e-lb').firstChild.textContent=B.name;
-  const needSeat=!m.seat&&canEdit;
+  const needSeat=!m.seat&&canEdit&&!m.fin;
+  $('d-lock').hidden=m.done||mine;
   $('seat1').hidden=!needSeat||!!seatFirst;$('seat2').hidden=!needSeat||!seatFirst;$('play').hidden=needSeat;
   const ps=players(m);
   if(needSeat&&!seatFirst)$('seat1p').innerHTML=ps.map(p=>`<button type="button" data-s1="${p.k}">${esc(p.n)}<small>${esc(p.t)}</small></button>`).join('');
   if(needSeat&&seatFirst)$('seat2p').innerHTML=ps.filter(p=>p.k[0]!==seatFirst[0]).map(p=>`<button type="button" data-s2="${p.k}">${esc(p.n)}<small>${esc(p.t)}</small></button>`).join('');
-  $('entf').hidden=!canEdit;$('dealer').hidden=!canEdit;
+  $('entf').hidden=!canEdit;$('dealer').hidden=!canEdit||!!m.fin;
+  $('e-help').textContent=m.fin?`Score final de la manche ${r.no} : le total de chaque équipe à la fin de la manche (le gagnant a au moins ${target(m)} points).`:'Chaque équipe note ses points de la donne. Une case laissée vide compte 0.';
+  $('e-go').textContent=m.fin?`Enregistrer la manche ${r.no}`:'Enregistrer la donne';
+  $('fin-tog').textContent=m.fin?'Revenir à la saisie donne par donne':'Saisir seulement le score final de la manche';
   $('d-no').textContent=k+1;$('d-dealer').textContent=dealerOf(m,k);
   $('d-res').hidden=!m.done;
   if(m.done){const w=winSide(m),g=s.a-s.b,ga=Math.abs(g),sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x);
     $('d-res').innerHTML=!w?`<b>Match nul</b>${s.a} partout`:`<b>Victoire de ${esc(w==='a'?A.name:B.name)}</b>${multi?`${Math.max(r.wa,r.wb)} manche${Math.max(r.wa,r.wb)>1?'s':''} à ${Math.min(r.wa,r.wb)} · `:''}Goal average : ${esc(A.name)} ${sg(g)}, ${esc(B.name)} ${sg(-g)}`}
-  $('d-list').innerHTML=k?`<div class="donne hd"><span>#</span><span>Donneur</span><b class="hd">${esc(A.name.slice(0,7))}</b><b class="hd">${esc(B.name.slice(0,7))}</b><span></span></div>`+m.ds.map((d,i)=>(multi?r.list.filter(x=>x.from===i).map(x=>{const no=r.list.indexOf(x)+1;return `<div class="donne" style="grid-template-columns:1fr;border-bottom:2px solid var(--ink);padding-top:10px"><b style="text-align:left;font-size:14px">Manche ${no}${x.w?` · gagnée par ${esc(x.w==='a'?A.name:B.name)} (${x.a} – ${x.b})`:` · en cours (${x.a} – ${x.b})`}</b></div>`}).join(''):'')+`<div class="donne"><span class="note">${i+1}</span><span>${esc(dealerOf(m,i))}</span><b>${+d.a}</b><b>${+d.b}</b>${canEdit&&i===k-1?`<button type="button" data-rm aria-label="Supprimer la dernière donne">×</button>`:'<span></span>'}</div>`).join(''):(m.seat?'<p class="note">Aucune donne enregistrée.</p>':'');
-  if(m.done&&k)$('play').hidden=false;
+  $('d-list').innerHTML=k?`<div class="donne hd"><span>#</span><span>Donneur</span><b class="hd">${esc(A.name.slice(0,7))}</b><b class="hd">${esc(B.name.slice(0,7))}</b><span></span></div>`+m.ds.map((d,i)=>(multi?r.list.filter(x=>x.from===i).map(x=>{const no=r.list.indexOf(x)+1;return `<div class="donne" style="grid-template-columns:1fr;border-bottom:2px solid var(--ink);padding-top:10px"><b style="text-align:left;font-size:14px">Manche ${no}${x.w?` · gagnée par ${esc(x.w==='a'?A.name:B.name)} (${x.a} – ${x.b})`:` · en cours (${x.a} – ${x.b})`}</b></div>`}).join(''):'')+`<div class="donne"><span class="note">${i+1}</span><span>${d.f?'Score final':esc(dealerOf(m,i))}</span><b>${+d.a}</b><b>${+d.b}</b>${canEdit&&i===k-1?`<button type="button" data-rm aria-label="Supprimer la dernière donne">×</button>`:'<span></span>'}</div>`).join(''):(m.seat?'<p class="note">Aucune donne enregistrée.</p>':'');
+  if((m.done||!mine)&&k)$('play').hidden=false;
   $('d-done').textContent=m.done?(isF?'Rouvrir la partie':'Rouvrir le match'):(isF?'Partie terminée':'Arrêter le match ici');
-  $('d-done').hidden=m.done&&!isF&&!isAdm()&&!(Date.now()-(m.doneAt||0)<10*60*1000);
+  $('d-done').hidden=!mine||(m.done&&!isF&&!isAdm()&&!(Date.now()-(m.doneAt||0)<10*60*1000));
   $('d-delf').hidden=!isF;$('d-share').hidden=!isF;
 }
 $('seat1p').addEventListener('click',e=>{const b=e.target.closest('[data-s1]');if(!b)return;seatFirst=b.dataset.s1;fillDlg()});
@@ -788,15 +840,24 @@ $('seat2p').addEventListener('click',e=>{
   const d=seatFirst,r=b.dataset.s2;seatFirst=null;
   saveM({...m,seat:[by(d),by(r),by(mate(d)),by(mate(r))]});
 });
+$('fin-on1').onclick=()=>{const m=findM();if(m)saveM({...m,fin:true})};
+$('fin-tog').onclick=()=>{const m=findM();if(m)saveM({...m,fin:!m.fin})};
 $('seat-chg').onclick=()=>{const m=findM();ask('Choisir à nouveau le premier donneur ? Les donnes déjà saisies sont conservées.',()=>saveM({...m,seat:null}))};
 $('entf').addEventListener('submit',async e=>{
   e.preventDefault();
   const m=findM();if(!m)return;
-  const a=+$('e-a').value||0,b=+$('e-b').value||0;
+  let a=+$('e-a').value||0,b=+$('e-b').value||0,f=0;
   if(a<0||b<0||a>9999||b>9999){toast('Points invalides');return}
-  if(!a&&!b&&!confirm0){confirm0=true;toast('Les deux cases sont vides : appuyez encore pour enregistrer 0 – 0');return}
-  confirm0=false;
-  const ds=[...(m.ds||[]),{a,b,at:Date.now()}],r0=manches(m),r=manches({...m,ds}),[A,B]=sides(m),win=r.over,won=r.wa+r.wb>r0.wa+r0.wb;
+  if(m.fin){
+    const c=manches(m).cur;
+    if(Math.max(a,b)<target(m)||a===b){toast(`Score final : le gagnant de la manche doit avoir au moins ${target(m)} points, et plus que l'autre équipe`);return}
+    if(a<c.a||b<c.b){toast(`Cette manche est déjà à ${c.a} – ${c.b} : le score final ne peut pas être plus bas`);return}
+    a-=c.a;b-=c.b;f=1;
+  }else{
+    if(!a&&!b&&!confirm0){confirm0=true;toast('Les deux cases sont vides : appuyez encore pour enregistrer 0 – 0');return}
+    confirm0=false;
+  }
+  const ds=[...(m.ds||[]),f?{a,b,at:Date.now(),f:1}:{a,b,at:Date.now()}],r0=manches(m),r=manches({...m,ds}),[A,B]=sides(m),win=r.over,won=r.wa+r.wb>r0.wa+r0.wb;
   const last=r.list[r.list.length-1],s=last;
   if(win)wasDone=true;seenWins=r.wa+r.wb;
   if(await saveM(win?{...m,ds,done:true,doneAt:Date.now()}:{...m,ds})){
@@ -885,7 +946,7 @@ function fanfare(n){
 renderHome();boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* mise à jour automatique : compare la version de la page à celle publiée en ligne */
-const APP_VERSION='9';
+const APP_VERSION='10';
 async function majCheck(auto){
   if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
   try{
